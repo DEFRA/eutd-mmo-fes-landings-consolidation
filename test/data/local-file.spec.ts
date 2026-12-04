@@ -14,6 +14,10 @@ import {
 import * as file from "../../src/data/local-file";
 import logger from "../../src/logger";
 
+// Captured before spying so mocks only fail for the file under test, not for
+// internal reads (e.g. source maps) that Node makes while an error is created.
+const realReadFileSync = fs.readFileSync;
+
 describe('get conversion factors', () => {
 
   it('should throw and log an error if file does not exist', async () => {
@@ -265,8 +269,9 @@ describe('get species aliases from file', () => {
   it('should throw and log an error if file does not exist', () => {
     const filePath = 'pathToNonExistingFile';
 
-    mockReadFileSync.mockImplementation(() => {
-      throw new Error("parse error")
+    mockReadFileSync.mockImplementation((p: any, ...args: any[]) => {
+      if (p === filePath) throw new Error("parse error");
+      return (realReadFileSync as any)(p, ...args);
     });
 
     expect(() => getSpeciesAliasesFromFile(filePath)).toThrow('parse error');
@@ -328,8 +333,9 @@ describe('When getting vessels from a local file', () => {
   });
 
   it('will return an error if getVesselsFromLocalFile throws a parse error', () => {
-    mockReadFileSync.mockImplementation(() => {
-      throw new Error("parse error")
+    mockReadFileSync.mockImplementation((p: any, ...args: any[]) => {
+      if (p === path) throw new Error("parse error");
+      return (realReadFileSync as any)(p, ...args);
     });
 
     expect(() => getVesselsDataFromFile(path)).toThrow('parse error');
